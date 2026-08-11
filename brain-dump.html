@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vide-tête — Brain Dump vocal</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root{
+    --paper:#EFEAE0;
+    --ink:#25291F;
+    --sage:#5A6E5A;
+    --sage-dk:#3E4F3E;
+    --clay:#B4562F;
+    --sand:#DCCFA8;
+    --line:#C9C0A8;
+    --card:#F7F4EC;
+    --done:#8C9587;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:20px 16px 100px;}
+
+  header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:6px;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:10px;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:28px;
+    letter-spacing:-0.01em;
+    margin:0;
+  }
+  .date{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--sage-dk);
+    text-transform:uppercase;
+    letter-spacing:.06em;
+  }
+
+  /* Mic control */
+  .mic-panel{
+    margin:18px 0 22px;
+    background:var(--ink);
+    border-radius:18px;
+    padding:18px;
+    color:var(--paper);
+    position:relative;
+    overflow:hidden;
+  }
+  .mic-row{display:flex;align-items:center;gap:14px;}
+  #micBtn{
+    flex:0 0 auto;
+    width:58px;height:58px;
+    border-radius:50%;
+    border:none;
+    background:var(--clay);
+    color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    transition:transform .15s ease, background .2s ease;
+  }
+  #micBtn:active{transform:scale(0.94);}
+  #micBtn.listening{
+    background:#D9764A;
+    animation:pulse 1.4s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(217,118,74,.55);}
+    70%{box-shadow:0 0 0 16px rgba(217,118,74,0);}
+    100%{box-shadow:0 0 0 0 rgba(217,118,74,0);}
+  }
+  .mic-status{flex:1;min-width:0;}
+  .mic-status .label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--sand);
+    margin-bottom:3px;
+  }
+  .mic-status .transcript{
+    font-size:15px;
+    line-height:1.35;
+    min-height:20px;
+    word-break:break-word;
+  }
+  .mic-hint{
+    margin-top:12px;
+    font-size:12px;
+    color:#C7C2B3;
+    line-height:1.5;
+  }
+  .mic-hint b{color:var(--sand);}
+
+  .unsupported{
+    background:#5c3320;
+    color:#f5e2d3;
+    padding:10px 12px;
+    border-radius:10px;
+    font-size:13px;
+    margin-top:10px;
+    display:none;
+  }
+
+  /* Category grid */
+  .grid3{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:8px;
+    margin-bottom:14px;
+  }
+  @media (max-width:480px){
+    .grid3{grid-template-columns:1fr;}
+  }
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:12px 12px 10px;
+    margin-bottom:14px;
+  }
+  .card-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:8px;
+  }
+  .card-title{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:14px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .swatch{width:8px;height:8px;border-radius:2px;display:inline-block;}
+  .count{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    color:var(--sage-dk);
+    background:var(--sand);
+    padding:1px 7px;
+    border-radius:20px;
+  }
+
+  ul.items{list-style:none;margin:0;padding:0;}
+  li.item{
+    display:flex;
+    align-items:flex-start;
+    gap:8px;
+    padding:6px 0;
+    border-bottom:1px dashed var(--line);
+    font-size:14px;
+    line-height:1.35;
+  }
+  li.item:last-child{border-bottom:none;}
+  .chk{
+    flex:0 0 auto;
+    width:17px;height:17px;
+    border-radius:50%;
+    border:1.5px solid var(--sage);
+    margin-top:2px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    background:transparent;
+  }
+  .chk.done{background:var(--sage);}
+  .chk.done::after{content:'✓';color:#fff;font-size:10px;}
+  .txt{flex:1;word-break:break-word;}
+  .txt.done{color:var(--done);text-decoration:line-through;}
+  .del{
+    flex:0 0 auto;
+    background:none;border:none;color:var(--clay);
+    font-size:15px;cursor:pointer;opacity:.55;padding:0 2px;
+  }
+  .del:hover{opacity:1;}
+  .empty{
+    font-size:12.5px;color:#9a9a86;font-style:italic;padding:4px 0;
+  }
+
+  .add-row{
+    display:flex;gap:6px;margin-top:8px;
+  }
+  .add-row input{
+    flex:1;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:7px 9px;
+    font-size:13px;
+    font-family:'Inter',sans-serif;
+    background:#fff;
+  }
+  .add-row button{
+    border:none;background:var(--sage);color:#fff;
+    border-radius:8px;padding:0 12px;font-size:14px;cursor:pointer;
+  }
+
+  .section-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--sage-dk);
+    margin:22px 0 8px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .section-label::after{
+    content:'';flex:1;height:1px;background:var(--line);
+  }
+
+  .clear-done{
+    display:block;
+    margin:18px auto 0;
+    background:transparent;
+    border:1px solid var(--ink);
+    color:var(--ink);
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:.05em;
+    padding:9px 16px;
+    border-radius:20px;
+    cursor:pointer;
+  }
+  .clear-done:active{background:var(--ink);color:var(--paper);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Vide-tête</h1>
+    <div class="date" id="dateStr"></div>
+  </header>
+
+  <div class="mic-panel">
+    <div class="mic-row">
+      <button id="micBtn" aria-label="Activer la commande vocale">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+      </button>
+      <div class="mic-status">
+        <div class="label">Commande vocale</div>
+        <div class="transcript" id="transcript">Touchez le micro et parlez…</div>
+      </div>
+    </div>
+    <div class="mic-hint">
+      Dites par ex. <b>« ajoute appeler le comptable à must do »</b>, <b>« ajoute relancer Julie »</b>,
+      <b>« termine appeler le comptable »</b>, <b>« supprime relancer Julie »</b>.
+    </div>
+    <div class="unsupported" id="unsupported">
+      La reconnaissance vocale n'est pas disponible sur ce navigateur. Vous pouvez toujours ajouter, cocher et supprimer les tâches manuellement ci-dessous.
+    </div>
+  </div>
+
+  <div class="section-label">Priorités</div>
+  <div id="priorities"></div>
+
+  <div class="section-label">Personnes à contacter</div>
+  <div id="people"></div>
+
+  <div class="section-label">Actions</div>
+  <div id="actions"></div>
+
+  <div class="section-label">Notes</div>
+  <div id="notesArea"></div>
+
+  <button class="clear-done" id="clearDone">Effacer les tâches terminées</button>
+</div>
+
+<script>
+const CATS = [
+  {id:'must',    label:'Must do',        color:'#B4562F', keywords:['must do','doit faire','obligatoire','prioritaire'], group:'priorities'},
+  {id:'could',   label:'Could do',       color:'#5A6E5A', keywords:['could do','pourrait faire','optionnel','si possible'], group:'priorities'},
+  {id:'want',    label:'Want to do',     color:'#C79A3E', keywords:['want to do','envie de faire','envie'], group:'priorities'},
+  {id:'call',    label:'Appeler',        color:'#5A6E5A', keywords:['appeler','call','téléphoner'], group:'people'},
+  {id:'message', label:'Message',        color:'#B4562F', keywords:['message','texter','sms','whatsapp'], group:'people'},
+  {id:'email',   label:'Email',          color:'#C79A3E', keywords:['email','mail','courriel'], group:'people'},
+  {id:'schedule',label:'Programmer',     color:'#5A6E5A', keywords:['programmer','planifier','schedule','agenda'], group:'actions'},
+  {id:'followup',label:'Relancer',       color:'#B4562F', keywords:['relancer','follow up','suivre','suivi'], group:'actions'},
+  {id:'create',  label:'Créer',          color:'#C79A3E', keywords:['créer','create','préparer'], group:'actions'},
+  {id:'tomorrow',label:'Demain',         color:'#5A6E5A', keywords:['demain','tomorrow'], group:'actions'},
+  {id:'notes',   label:'Notes',          color:'#8C9587', keywords:['note','notes'], group:'notesArea'},
+];
+
+let data = {};
+CATS.forEach(c => data[c.id] = []);
+
+const STORAGE_KEY = 'braindump-items';
+
+async function loadData(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if(res && res.value){
+      const parsed = JSON.parse(res.value);
+      CATS.forEach(c => data[c.id] = parsed[c.id] || []);
+    }
+  }catch(e){ /* no data yet */ }
+  render();
+}
+
+async function saveData(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(data), false);
+  }catch(e){ console.error('Erreur de sauvegarde', e); }
+}
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function addItem(catId, text){
+  text = text.trim();
+  if(!text) return;
+  data[catId].push({id: uid(), text, done:false});
+  saveData(); render();
+}
+
+function toggleItem(catId, itemId){
+  const it = data[catId].find(i => i.id === itemId);
+  if(it){ it.done = !it.done; saveData(); render(); }
+}
+
+function deleteItem(catId, itemId){
+  data[catId] = data[catId].filter(i => i.id !== itemId);
+  saveData(); render();
+}
+
+function clearDone(){
+  CATS.forEach(c => data[c.id] = data[c.id].filter(i => !i.done));
+  saveData(); render();
+}
+
+function render(){
+  const groups = {priorities:[], people:[], actions:[], notesArea:[]};
+  CATS.forEach(c => groups[c.group].push(c));
+
+  Object.keys(groups).forEach(g => {
+    const container = document.getElementById(g);
+    container.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.className = g === 'notesArea' ? '' : 'grid3';
+    groups[g].forEach(cat => wrap.appendChild(renderCard(cat)));
+    container.appendChild(wrap);
+  });
+}
+
+function renderCard(cat){
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  const items = data[cat.id];
+  const openCount = items.filter(i => !i.done).length;
+
+  card.innerHTML = `
+    <div class="card-head">
+      <div class="card-title"><span class="swatch" style="background:${cat.color}"></span>${cat.label}</div>
+      <div class="count">${openCount}</div>
+    </div>
+    <ul class="items" id="list-${cat.id}"></ul>
+    <div class="add-row">
+      <input type="text" placeholder="Ajouter…" id="input-${cat.id}">
+      <button data-add="${cat.id}">＋</button>
+    </div>
+  `;
+
+  const list = card.querySelector(`#list-${cat.id}`);
+  if(items.length === 0){
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'Rien pour l\'instant';
+    list.appendChild(empty);
+  } else {
+    items.forEach(it => {
+      const li = document.createElement('li');
+      li.className = 'item';
+      li.innerHTML = `
+        <button class="chk ${it.done?'done':''}" data-toggle="${cat.id}|${it.id}"></button>
+        <span class="txt ${it.done?'done':''}">${escapeHtml(it.text)}</span>
+        <button class="del" data-del="${cat.id}|${it.id}">✕</button>
+      `;
+      list.appendChild(li);
+    });
+  }
+
+  card.querySelector('[data-add]').addEventListener('click', () => {
+    const input = card.querySelector(`#input-${cat.id}`);
+    addItem(cat.id, input.value);
+    input.value = '';
+  });
+  card.querySelector(`#input-${cat.id}`).addEventListener('keydown', (e) => {
+    if(e.key === 'Enter'){
+      addItem(cat.id, e.target.value);
+      e.target.value = '';
+    }
+  });
+  list.querySelectorAll('[data-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [c,i] = btn.dataset.toggle.split('|');
+      toggleItem(c,i);
+    });
+  });
+  list.querySelectorAll('[data-del]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [c,i] = btn.dataset.del.split('|');
+      deleteItem(c,i);
+    });
+  });
+
+  return card;
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+document.getElementById('clearDone').addEventListener('click', clearDone);
+
+/* ---------- Voice command parsing ---------- */
+
+function findCategory(text){
+  let best = null, bestLen = 0;
+  CATS.forEach(cat => {
+    cat.keywords.forEach(kw => {
+      if(text.includes(kw) && kw.length > bestLen){
+        best = cat; bestLen = kw.length;
+      }
+    });
+  });
+  return best;
+}
+
+function stripKeyword(text, cat){
+  if(!cat) return text;
+  let out = text;
+  cat.keywords.forEach(kw => { out = out.split(kw).join(''); });
+  return out.trim();
+}
+
+const ADD_WORDS = ['ajoute','ajouter','note que','rajoute','met','mets'];
+const DONE_WORDS = ['termine','terminé','terminée','coche','fait','finis','fini'];
+const DEL_WORDS = ['supprime','supprimer','efface','enlève','enleve','retire'];
+
+function stripLeading(text, words){
+  let out = text.trim();
+  for(const w of words){
+    if(out.startsWith(w+' ')){ out = out.slice(w.length).trim(); break; }
+  }
+  // remove connector words like "à", "dans", "au", "sur" right after action
+  out = out.replace(/^(à|a|dans|au|sur)\s+/,'').trim();
+  return out;
+}
+
+function fuzzyFindItem(fragment){
+  fragment = fragment.trim().toLowerCase();
+  if(!fragment) return null;
+  for(const cat of CATS){
+    for(const it of data[cat.id]){
+      if(it.text.toLowerCase().includes(fragment) || fragment.includes(it.text.toLowerCase())){
+        return {catId: cat.id, itemId: it.id};
+      }
+    }
+  }
+  return null;
+}
+
+function handleTranscript(raw){
+  const text = raw.trim().toLowerCase();
+  const transcriptEl = document.getElementById('transcript');
+  transcriptEl.textContent = '« ' + raw + ' »';
+  if(!text) return;
+
+  // DELETE
+  if(DEL_WORDS.some(w => text.startsWith(w))){
+    const rest = stripLeading(text, DEL_WORDS);
+    const found = fuzzyFindItem(rest);
+    if(found){
+      deleteItem(found.catId, found.itemId);
+      flashStatus('Supprimé ✓');
+    } else {
+      flashStatus('Élément introuvable pour suppression');
+    }
+    return;
+  }
+
+  // MARK DONE
+  if(DONE_WORDS.some(w => text.startsWith(w))){
+    const rest = stripLeading(text, DONE_WORDS);
+    const found = fuzzyFindItem(rest);
+    if(found){
+      const it = data[found.catId].find(i => i.id === found.itemId);
+      it.done = true; saveData(); render();
+      flashStatus('Terminé ✓');
+    } else {
+      flashStatus('Élément introuvable');
+    }
+    return;
+  }
+
+  // ADD (default action if no keyword matched, or explicit add word)
+  let content = text;
+  if(ADD_WORDS.some(w => text.startsWith(w))){
+    content = stripLeading(text, ADD_WORDS);
+  }
+
+  const cat = findCategory(content) || {id:'must'};
+  const cleanText = stripKeyword(content, CATS.find(c=>c.id===cat.id)) || content;
+  addItem(cat.id, capitalize(cleanText));
+  flashStatus('Ajouté à ' + (CATS.find(c=>c.id===cat.id)?.label || 'Must do') + ' ✓');
+}
+
+function capitalize(s){
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function flashStatus(msg){
+  const el = document.getElementById('transcript');
+  const prev = el.textContent;
+  setTimeout(() => { el.textContent = msg; }, 150);
+  setTimeout(() => { el.textContent = 'Touchez le micro et parlez…'; }, 2200);
+}
+
+/* ---------- Speech recognition setup ---------- */
+
+const micBtn = document.getElementById('micBtn');
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let listening = false;
+
+if(SpeechRecognition){
+  recognition = new SpeechRecognition();
+  recognition.lang = 'fr-FR';
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onresult = (event) => {
+    let interim = '';
+    let final = '';
+    for(let i = event.resultIndex; i < event.results.length; i++){
+      const t = event.results[i][0].transcript;
+      if(event.results[i].isFinal) final += t;
+      else interim += t;
+    }
+    if(interim){
+      document.getElementById('transcript').textContent = interim + '…';
+    }
+    if(final){
+      handleTranscript(final);
+    }
+  };
+
+  recognition.onend = () => {
+    listening = false;
+    micBtn.classList.remove('listening');
+  };
+  recognition.onerror = (e) => {
+    listening = false;
+    micBtn.classList.remove('listening');
+    if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){
+      flashStatus('Micro refusé — vérifiez les autorisations');
+    }
+  };
+
+  micBtn.addEventListener('click', () => {
+    if(listening){
+      recognition.stop();
+    } else {
+      try{
+        recognition.start();
+        listening = true;
+        micBtn.classList.add('listening');
+        document.getElementById('transcript').textContent = 'Je vous écoute…';
+      }catch(e){ /* already started */ }
+    }
+  });
+} else {
+  document.getElementById('unsupported').style.display = 'block';
+  micBtn.disabled = true;
+  micBtn.style.opacity = '0.4';
+}
+
+document.getElementById('dateStr').textContent = new Date().toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+
+loadData();
+</script>
+</body>
+</html>
